@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>8. Single Sign-On · Login Lab</title>
+  <link rel="stylesheet" href="/css/style.css">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔐</text></svg>">
+</head>
+<body>
+<header id="site-header"></header>
+<main class="layout">
+  <section class="content">
+    <h1><span class="num">8</span>Single Sign-On (SSO)</h1>
+    <p class="lead">Log in once at the identity provider, and every app that trusts it lets you in. No new protocol: SSO is just OIDC plus <strong>the IdP's own session cookie</strong>.</p>
+    <div id="flash" class="flash"></div>
+
+    <div class="card">
+      <h2>Three separate sessions</h2>
+<pre class="diagram">
+  Login Lab (localhost:3000)      App B (localhost:3001)        MockID (127.0.0.1:4000)
+  cookie: lab_sid                 cookie: appb_sid              cookie: mockid_sid  ◀── the SSO session
+        │                               │                               │
+        │ 1. Sign in ──────────────────────────────────────────────────▶│ no session → password
+        │◀───────────────────────────────────────────── code ──────────│ creates mockid_sid
+        │ lab_sid created                │                               │
+        │                               │ 2. Sign in ──────────────────▶│ mockid_sid exists!
+        │                               │◀──────────── code (instantly) │ no password prompt
+        │                               │ appb_sid created               │
+</pre>
+      <p>Enterprise SSO (Microsoft Entra ID, Okta, Google Workspace) works exactly like this, often with SAML instead
+        of OIDC for older apps. Same idea: a central session at the IdP.</p>
+    </div>
+
+    <div class="card">
+      <h2>Walk through it</h2>
+      <ol class="steps">
+        <li>Start clean: <a class="button secondary" href="/oidc/logout?returnTo=sso">Log out of Login Lab + MockID</a></li>
+        <li><a class="button" href="/oidc/start?returnTo=sso">Sign in to Login Lab with MockID</a> (you'll type alice / password123 at MockID)</li>
+        <li>Open <a class="button" id="app-b-link" href="http://localhost:3001" target="_blank">App B</a> and click "Sign in with MockID". <strong>No password prompt.</strong></li>
+        <li>Visit the <a href="http://127.0.0.1:4000/" target="_blank">MockID account page</a>: it lists both apps in this SSO session.</li>
+        <li>Click step 1's button again, then reload App B. <em>App B is still signed in</em>: it has its own session. Signing out of the IdP doesn't automatically reach every app.</li>
+      </ol>
+      <div class="output" id="status"></div>
+    </div>
+
+    <div class="card">
+      <h2>Single <em>logout</em> is the hard part</h2>
+      <ul class="steps">
+        <li><strong>RP-initiated logout</strong> (implemented): the app redirects to MockID <code>/logout</code> to end the IdP session too.</li>
+        <li><strong>Front-channel logout</strong>: the IdP's logout page loads hidden iframes of each app's logout URL. Breaks with third-party-cookie blocking.</li>
+        <li><strong>Back-channel logout</strong>: the IdP POSTs a signed "logout token" to each app's server, which then deletes the matching session. Most reliable.</li>
+        <li>Pragmatic alternative: keep app sessions short and re-check with the IdP silently (<code>prompt=none</code>).</li>
+      </ul>
+      <p class="files">Code: src/idp/store.js (ssoSessions) · src/idp/authorize.js (continueAuthorization) · src/app-b/server.js</p>
+    </div>
+  </section>
+  <aside id="http-log-panel"></aside>
+</main>
+<script type="module" src="/js/pages/sso.js"></script>
+</body>
+</html>

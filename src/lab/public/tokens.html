@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>4. Access + Refresh tokens · Login Lab</title>
+  <link rel="stylesheet" href="/css/style.css">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔐</text></svg>">
+</head>
+<body>
+<header id="site-header"></header>
+<main class="layout">
+  <section class="content">
+    <h1><span class="num">4</span>Access token + Refresh token</h1>
+    <p class="lead">Keep the speed of JWTs but regain control: a <em>short-lived</em> access token for API calls, and a <em>revocable</em> refresh token to get new ones.</p>
+    <div id="flash" class="flash"></div>
+
+    <div class="card">
+      <h2>How it works</h2>
+<pre class="diagram">
+ Browser                                                  Server               Refresh-token table
+   │ POST /api/tokens/login {user, pw}                      │                          │
+   │───────────────────────────────────────────────────────▶│ store sha256(RT1) ──────▶│ RT1 active
+   │◀── { access_token: JWT (30s) }                         │                          │
+   │    Set-Cookie: lab_rt=RT1; HttpOnly; Path=/api/tokens  │                          │
+   │                                                        │                          │
+   │ GET /api/tokens/me   Authorization: Bearer JWT         │ verify signature only    │
+   │ ... 30 seconds later → 401 expired                     │                          │
+   │                                                        │                          │
+   │ POST /api/tokens/refresh   Cookie: lab_rt=RT1          │ RT1 valid & unused?      │
+   │───────────────────────────────────────────────────────▶│ mark RT1 used ──────────▶│ RT1 used
+   │◀── { new access_token }  Set-Cookie: lab_rt=RT2        │ store RT2 ──────────────▶│ RT2 active
+   │                                                        │                          │
+   │ (attacker replays RT1)                                 │ RT1 already used!        │
+   │                                                        │ revoke whole family ────▶│ (all gone)
+</pre>
+    </div>
+
+    <div class="card">
+      <h2>Try it</h2>
+      <form id="login-form" class="inline">
+        <label>Username <input name="username" value="alice" required></label>
+        <label>Password <input name="password" type="password" value="password123" required></label>
+        <button>Log in</button>
+      </form>
+      <p>Access token expires in: <strong id="countdown">-</strong></p>
+      <div class="actions">
+        <button id="call" class="secondary">GET /api/tokens/me</button>
+        <button id="call-auto" class="secondary">GET /me with auto-refresh on 401</button>
+        <button id="refresh" class="secondary">POST /api/tokens/refresh</button>
+        <button id="store" class="secondary">Show refresh-token table</button>
+        <button id="logout" class="danger">Log out (revoke)</button>
+      </div>
+      <div class="output" id="out"></div>
+      <div id="jwt-view" style="margin-top:12px"></div>
+    </div>
+
+    <div class="card">
+      <h2>Experiments</h2>
+      <ul class="steps">
+        <li>Log in, wait 30s, click <code>GET /me</code>: 401 expired. Then click "auto-refresh": the page silently gets a new token and retries. This is what real SPAs do.</li>
+        <li>Click refresh a few times and look at the table: each refresh <strong>rotates</strong> the refresh token and marks the old one used.</li>
+        <li>Note the refresh token never appears in JS or the response body. It's an HttpOnly cookie limited to <code>/api/tokens</code>.</li>
+        <li>Reuse detection is covered by the automated test (<code>npm test</code>, test 4), because JS can't read the HttpOnly cookie to replay it here.</li>
+        <li>Log out, then call <code>/me</code> with the old access token: it still works until it expires (max 30s). Short lifetimes keep this window small.</li>
+      </ul>
+    </div>
+
+    <div class="card">
+      <div class="pros-cons">
+        <div class="pros"><strong>Pros</strong><ul><li>Fast stateless API calls</li><li>Revocation within one access-token lifetime</li><li>Theft detection via rotation</li></ul></div>
+        <div class="cons"><strong>Cons</strong><ul><li>More moving parts</li><li>Concurrent refreshes (two tabs) need care</li><li>Still need a safe place for the access token</li></ul></div>
+      </div>
+      <p class="files">Code: src/lab/methods/tokens.js · src/lab/lab-jwt.js</p>
+    </div>
+  </section>
+  <aside id="http-log-panel"></aside>
+</main>
+<script type="module" src="/js/pages/tokens.js"></script>
+</body>
+</html>

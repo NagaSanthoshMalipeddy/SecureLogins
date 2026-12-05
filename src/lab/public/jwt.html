@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>3. JWT · Login Lab</title>
+  <link rel="stylesheet" href="/css/style.css">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔐</text></svg>">
+</head>
+<body>
+<header id="site-header"></header>
+<main class="layout">
+  <section class="content">
+    <h1><span class="num">3</span>JWT authentication</h1>
+    <p class="lead">Instead of remembering you, the server hands you a <em>signed</em> note saying who you are. It checks the signature on every request: no lookup needed.</p>
+    <div id="flash" class="flash"></div>
+
+    <div class="card">
+      <h2>How it works</h2>
+<pre class="diagram">
+ Browser                                           Server (knows SECRET)
+   │ POST /api/jwt/login {user, pw}                  │
+   │────────────────────────────────────────────────▶│ verify password
+   │                                                 │ jwt = base64(header).base64(payload)
+   │                                                 │       .HMAC_SHA256(SECRET, header.payload)
+   │◀── 200 { token: "eyJhbGci...", }                │
+   │ (JS keeps the token in memory)                  │
+   │                                                 │
+   │ GET /api/jwt/me                                 │
+   │   Authorization: Bearer eyJhbGci...             │
+   │────────────────────────────────────────────────▶│ recompute HMAC → matches? exp ok? aud ok?
+   │◀── 200 { claims }                               │ (no database, no session store)
+</pre>
+    </div>
+
+    <div class="card">
+      <h2>1. Get a token</h2>
+      <form id="login-form" class="inline">
+        <label>Username <input name="username" value="alice" required></label>
+        <label>Password <input name="password" type="password" value="password123" required></label>
+        <button>Log in (get JWT)</button>
+      </form>
+      <div id="jwt-view" style="margin-top:12px"></div>
+    </div>
+
+    <div class="card">
+      <h2>2. Use it</h2>
+      <div class="actions">
+        <button id="call-with" class="secondary" disabled>GET /api/jwt/me with token</button>
+        <button id="call-without" class="secondary">GET /api/jwt/me without token</button>
+        <button id="logout" class="danger" disabled>"Log out" (forget token)</button>
+        <button id="call-stolen" class="secondary" disabled>Use a copy an attacker kept</button>
+      </div>
+      <div class="output" id="call-out"></div>
+    </div>
+
+    <div class="card">
+      <h2>3. Tamper with it</h2>
+      <p>Edit the token (or click a button) and ask the server to verify it.</p>
+      <textarea id="token-editor" placeholder="token appears here after login"></textarea>
+      <div class="actions">
+        <button id="make-admin" class="secondary">Change payload name → "admin" (keep old signature)</button>
+        <button id="make-none" class="secondary">Set alg → "none", drop signature</button>
+        <button id="verify">POST /api/jwt/verify</button>
+      </div>
+      <div class="output" id="verify-out"></div>
+    </div>
+
+    <div class="card note">
+      <strong>Where should a browser keep a JWT?</strong> In a JS variable (as here) it's lost on reload. In
+      <code>localStorage</code> it survives reloads but any XSS can steal it. In an HttpOnly cookie it's safe from XSS but
+      you're back to cookies (and CSRF). That's why browser apps often prefer sessions, or the pattern on the next page.
+    </div>
+
+    <div class="card">
+      <div class="pros-cons">
+        <div class="pros"><strong>Pros</strong><ul><li>Stateless: any server with the key can verify</li><li>Works across domains, services, mobile</li><li>Carries claims (no DB lookup)</li></ul></div>
+        <div class="cons"><strong>Cons</strong><ul><li>Can't revoke before <code>exp</code></li><li>Payload is readable by anyone</li><li>Easy to get verification wrong (alg confusion)</li></ul></div>
+      </div>
+      <p class="files">Code: src/shared/jwt.js (hand-written, ~150 lines) · src/lab/lab-jwt.js · src/lab/methods/jwt.js</p>
+    </div>
+  </section>
+  <aside id="http-log-panel"></aside>
+</main>
+<script type="module" src="/js/pages/jwt.js"></script>
+</body>
+</html>

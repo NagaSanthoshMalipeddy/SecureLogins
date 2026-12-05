@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>2. Session · Login Lab</title>
+  <link rel="stylesheet" href="/css/style.css">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔐</text></svg>">
+</head>
+<body>
+<header id="site-header"></header>
+<main class="layout">
+  <section class="content">
+    <h1><span class="num">2</span>Session-based authentication</h1>
+    <p class="lead">After the password check, the <em>server</em> remembers you. Your browser only holds a random session ID in a cookie.</p>
+    <div id="flash" class="flash"></div>
+
+    <div class="card">
+      <h2>How it works</h2>
+<pre class="diagram">
+ Browser                                        Server                 Session store
+   │ POST /api/session/login {user, pw}          │                          │
+   │────────────────────────────────────────────▶│ verify password          │
+   │                                             │ id = random 256 bits ───▶│ id → { user: alice }
+   │◀── Set-Cookie: lab_sid=id; HttpOnly; SameSite=Lax
+   │                                             │                          │
+   │ GET /api/session/me   Cookie: lab_sid=id    │                          │
+   │────────────────────────────────────────────▶│ look up id ─────────────▶│ found: alice
+   │◀── 200 { user: alice }                      │                          │
+   │                                             │                          │
+   │ POST /api/session/logout                    │ delete id ──────────────▶│ (gone)
+   │◀── Set-Cookie: lab_sid=; Expires=1970       │                          │
+</pre>
+    </div>
+
+    <div class="card">
+      <h2>Try it</h2>
+      <form id="login-form" class="inline">
+        <label>Username <input name="username" value="alice" required></label>
+        <label>Password <input name="password" type="password" value="password123" required></label>
+        <button>Log in (create session)</button>
+      </form>
+      <div class="actions">
+        <button id="me" class="secondary">GET /api/session/me</button>
+        <button id="store" class="secondary">Show server session store</button>
+        <button id="read-cookie" class="secondary">Try to read the cookie from JS</button>
+        <button id="logout" class="danger">Log out</button>
+      </div>
+      <div class="output" id="out"></div>
+    </div>
+
+    <div class="card">
+      <h2>Experiments</h2>
+      <ul class="steps">
+        <li>Log in, then open DevTools → Application → Cookies → <code>lab_sid</code>. Note the <code>HttpOnly</code> and <code>SameSite</code> flags.</li>
+        <li>Click "Try to read the cookie from JS": <code>document.cookie</code> can't see it. An XSS bug can't steal it.</li>
+        <li>Log in twice and look at the session store: every login gets a <strong>new</strong> ID (prevents session fixation).</li>
+        <li>Delete the cookie in DevTools and call <code>/me</code>: you're anonymous. The cookie is just a pointer.</li>
+        <li>Log out and look at the store: the record is gone. Revocation is instant. Compare with JWTs on the next page.</li>
+      </ul>
+    </div>
+
+    <div class="card">
+      <div class="pros-cons">
+        <div class="pros"><strong>Pros</strong><ul><li>Instant logout / revocation</li><li>Nothing sensitive stored in the browser</li><li>Browser handles cookies automatically</li></ul></div>
+        <div class="cons"><strong>Cons</strong><ul><li>Server must store sessions (Redis etc. for many servers)</li><li>Cookies are per-site; awkward for third-party APIs and mobile</li><li>Needs CSRF protection (SameSite helps)</li></ul></div>
+      </div>
+      <p class="files">Code: src/shared/session-store.js · src/lab/methods/session.js</p>
+    </div>
+  </section>
+  <aside id="http-log-panel"></aside>
+</main>
+<script type="module" src="/js/pages/session.js"></script>
+</body>
+</html>

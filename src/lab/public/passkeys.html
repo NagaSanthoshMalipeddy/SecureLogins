@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>9. Passkeys · Login Lab</title>
+  <link rel="stylesheet" href="/css/style.css">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔐</text></svg>">
+</head>
+<body>
+<header id="site-header"></header>
+<main class="layout">
+  <section class="content">
+    <h1><span class="num">9</span>Passkeys (WebAuthn)</h1>
+    <p class="lead">No password at all. Your device holds a <strong>private key</strong> for this site; the server only stores the <strong>public key</strong>. You unlock it with your fingerprint, face, or device PIN.</p>
+    <div id="flash" class="flash"></div>
+
+    <div class="card">
+      <h2>How it works</h2>
+<pre class="diagram">
+ REGISTER                                                LOGIN
+ Server ── options + challenge ──▶ Browser               Server ── challenge ──▶ Browser
+                                   navigator.credentials                         navigator.credentials
+                                     .create()                                     .get()
+                                   Device: 👆 verify you,                        Device: 👆 verify you,
+                                   make key pair for                             sign(challenge + origin)
+                                   "localhost"                                   with the private key
+ Server ◀── public key + signed ── Browser               Server ◀── signature ── Browser
+ verify, store PUBLIC key only                           verify with stored public key → session
+</pre>
+      <div class="pros-cons" style="margin-top:12px">
+        <div class="pros"><strong>Why it's better</strong><ul>
+          <li><strong>Phishing-resistant</strong>: the browser only offers a passkey to the exact domain it was made for</li>
+          <li>Nothing reusable to leak: a database breach exposes only public keys</li>
+          <li>Nothing to remember, nothing to type</li></ul></div>
+        <div class="cons"><strong>Trade-offs</strong><ul>
+          <li>Account recovery if all devices are lost</li>
+          <li>Device/OS support varies (synced vs device-bound passkeys)</li>
+          <li>More complex server-side verification (use a library)</li></ul></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Register a passkey</h2>
+      <p id="register-mode"></p>
+      <form id="register-form" class="inline">
+        <label id="username-label">Username <input name="username" placeholder="e.g. sam"></label>
+        <label id="display-label">Display name <input name="displayName" placeholder="Sam Smith"></label>
+        <button>Create passkey</button>
+      </form>
+      <div class="output" id="register-out"></div>
+    </div>
+
+    <div class="card">
+      <h2>Sign in with a passkey</h2>
+      <p>No username needed: the browser shows the passkeys it has for <code>localhost</code>.</p>
+      <div class="actions">
+        <button id="login">Sign in with passkey</button>
+        <button id="mine" class="secondary">My passkeys</button>
+        <button id="logout" class="danger">Log out</button>
+      </div>
+      <div class="output" id="login-out"></div>
+    </div>
+
+    <div class="card">
+      <h2>What the browser signed</h2>
+      <p>The decoded <code>clientDataJSON</code>. The browser fills in <code>origin</code> itself, so a phishing site can't fake it.</p>
+      <div class="output" id="client-data"></div>
+    </div>
+
+    <div class="card note">
+      <strong>No fingerprint reader?</strong> Use a phone (QR code), Windows Hello PIN, or Chrome/Edge DevTools →
+      ⋮ → More tools → <em>WebAuthn</em> → "Enable virtual authenticator environment" → Add (ctap2, internal,
+      resident keys + user verification). Passkeys are tied to this server run: restart it and they're forgotten here
+      (delete them from your device too).
+      <p class="files">Code: src/lab/methods/passkeys.js · src/lab/public/js/webauthn.js</p>
+    </div>
+  </section>
+  <aside id="http-log-panel"></aside>
+</main>
+<script type="module" src="/js/pages/passkeys.js"></script>
+</body>
+</html>

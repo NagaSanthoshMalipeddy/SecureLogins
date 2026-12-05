@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>6. OpenID Connect · Login Lab</title>
+  <link rel="stylesheet" href="/css/style.css">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔐</text></svg>">
+</head>
+<body>
+<header id="site-header"></header>
+<main class="layout">
+  <section class="content">
+    <h1><span class="num">6</span>OpenID Connect (OIDC)</h1>
+    <p class="lead">"Sign in with MockID". OIDC is OAuth 2.0 plus an <strong>ID token</strong>: a JWT, signed by the provider, that says who logged in.</p>
+    <div id="flash" class="flash"></div>
+
+    <div class="card">
+      <h2>What OIDC adds to OAuth</h2>
+      <ul class="steps">
+        <li><code>scope=openid</code> (+ <code>profile</code>, <code>email</code>) turns an OAuth request into a login request.</li>
+        <li>The token response includes an <code>id_token</code> (RS256 JWT). The app verifies it with MockID's <strong>public</strong> key from <a href="http://127.0.0.1:4000/jwks" target="_blank">/jwks</a>.</li>
+        <li><code>nonce</code> ties the ID token to this exact login attempt (replay protection).</li>
+        <li>Standard endpoints: <a href="http://127.0.0.1:4000/.well-known/openid-configuration" target="_blank">discovery</a>, <code>/userinfo</code>, <code>end_session</code> (logout).</li>
+        <li>This app also uses <strong>PKCE</strong>, making this the recommended <em>Authorization Code + PKCE</em> flow (method 7 explains PKCE).</li>
+      </ul>
+    </div>
+
+    <div class="card">
+      <h2>Flow</h2>
+<pre class="diagram">
+ Browser             Login Lab server                              MockID
+   │ Sign in ───────────▶│ state, nonce, code_verifier (stored server-side)
+   │◀── 302 /authorize?scope=openid profile email&amp;state&amp;nonce&amp;code_challenge=S256(verifier)
+   │──────────────────────────────────────────────────────────────────▶│ login (or SSO session!)
+   │◀── 302 /oidc/callback?code&amp;state                                  │
+   │────────────────────▶│ check state                                  │
+   │                     │ POST /token code + secret + code_verifier ──▶│
+   │                     │◀──── { access_token, id_token }              │
+   │                     │ verify id_token: signature (JWKS), iss, aud, exp, nonce
+   │                     │ user = (iss, sub) → create Login Lab session │
+   │◀── Set-Cookie: lab_sid  (from here on it's plain session auth)     │
+</pre>
+    </div>
+
+    <div class="card">
+      <h2>Try it</h2>
+      <div class="actions">
+        <a class="button" href="/oidc/start">Sign in with MockID</a>
+        <a class="button secondary" href="/oidc/start?prompt=login">Sign in (force password: prompt=login)</a>
+        <button id="local-logout" class="secondary">Log out of Login Lab only</button>
+        <a class="button danger" href="/oidc/logout" style="background:var(--err-soft);color:var(--err)">Log out everywhere</a>
+      </div>
+      <div class="output" id="status"></div>
+    </div>
+
+    <div class="card" id="result" hidden>
+      <h2>ID token</h2>
+      <div id="id-token"></div>
+      <h2 style="margin-top:16px">Checks Login Lab performed</h2>
+      <ul id="checks" class="steps"></ul>
+      <h2>/userinfo response</h2>
+      <div class="output" id="userinfo"></div>
+    </div>
+
+    <div class="card">
+      <h2>Experiments</h2>
+      <ul class="steps">
+        <li>Sign in, then "Log out of Login Lab only", then sign in again: no password! MockID still has its session. That's SSO (method 8).</li>
+        <li>Use "prompt=login" to force MockID to ask for the password anyway (apps do this before sensitive actions).</li>
+        <li>Paste the ID token into <a href="https://jwt.io" target="_blank" rel="noopener">jwt.io</a> with the key from <code>/jwks</code>.</li>
+        <li>Restart the server and reload this page: MockID generates a new key pair at startup, so old tokens stop verifying.</li>
+      </ul>
+      <p class="files">Code: src/lab/methods/oidc.js · src/shared/oidc-client.js (verifyIdToken) · src/idp/token.js (createIdToken) · src/idp/keys.js</p>
+    </div>
+  </section>
+  <aside id="http-log-panel"></aside>
+</main>
+<script type="module" src="/js/pages/oidc.js"></script>
+</body>
+</html>

@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>7. Authorization Code + PKCE · Login Lab</title>
+  <link rel="stylesheet" href="/css/style.css">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔐</text></svg>">
+</head>
+<body>
+<header id="site-header"></header>
+<main class="layout">
+  <section class="content">
+    <h1><span class="num">7</span>Authorization Code + PKCE</h1>
+    <p class="lead">A browser app has no server to hide a <code>client_secret</code>. PKCE replaces the secret with a one-time proof, so a stolen authorization code is useless. <strong>Everything on this page runs in your browser</strong>; Login Lab's server is not involved.</p>
+    <div id="flash" class="flash"></div>
+
+    <div class="card">
+      <h2>The idea</h2>
+<pre class="diagram">
+ code_verifier  = random 32 bytes              (kept secret in the browser)
+ code_challenge = BASE64URL(SHA256(verifier))  (sent in the /authorize URL)
+
+ /authorize?...&amp;code_challenge=E9Mel...&amp;code_challenge_method=S256
+       MockID stores the challenge next to the code it issues
+ /token  code=XYZ &amp; code_verifier=dBjf...
+       MockID checks SHA256(verifier) == stored challenge
+
+ An attacker who intercepts ?code=XYZ (malicious extension, logs, a rogue app
+ registered for the same redirect scheme on mobile...) has no verifier → rejected.
+</pre>
+    </div>
+
+    <div class="card">
+      <h2>Step 1: create the PKCE pair (and state + nonce)</h2>
+      <button id="generate">Generate</button>
+      <div class="output" id="pkce-out"></div>
+    </div>
+
+    <div class="card">
+      <h2>Step 2: send the user to MockID</h2>
+      <p>Client: <code id="client-id">…</code> (public client, no secret). Redirect URI: this page.</p>
+      <div class="output" id="authorize-url"></div>
+      <div class="actions"><button id="go" disabled>Go to MockID</button></div>
+    </div>
+
+    <div class="card">
+      <h2>Step 3: back with a code → exchange it</h2>
+      <div class="output" id="callback-out">Waiting for MockID to redirect back here with ?code=…</div>
+      <label style="flex-direction:row;align-items:center;gap:6px;margin-top:10px;font-weight:400">
+        <input type="checkbox" id="attacker"> Simulate an attacker: send a <em>wrong</em> code_verifier
+      </label>
+      <div class="actions"><button id="exchange" disabled>POST /token (from the browser)</button></div>
+      <div class="output" id="token-out"></div>
+    </div>
+
+    <div class="card">
+      <h2>Step 4: verify the ID token in the browser, and call APIs</h2>
+      <div id="id-token"></div>
+      <ul class="steps" id="checks"></ul>
+      <div class="actions">
+        <button id="userinfo" class="secondary" disabled>GET MockID /userinfo</button>
+        <button id="photos" class="secondary" disabled>GET MockID /api/photos</button>
+      </div>
+      <div class="output" id="api-out"></div>
+    </div>
+
+    <div class="card note">
+      <strong>Where are the tokens?</strong> Only in this page's memory. Reload and they're gone. Real SPAs either keep
+      tokens in memory and use refresh tokens, or use a <em>Backend-for-Frontend</em> (BFF): a small server that does this
+      exact flow and gives the browser a session cookie instead, which is what methods 5 and 6 do.
+    </div>
+    <p class="files">Code: src/lab/public/js/pages/pkce.js (the whole client) · src/idp/authorize.js · src/idp/token.js (PKCE check) · src/idp/cors.js</p>
+  </section>
+  <aside id="http-log-panel"></aside>
+</main>
+<script type="module" src="/js/pages/pkce.js"></script>
+</body>
+</html>

@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>5. OAuth 2.0 · Login Lab</title>
+  <link rel="stylesheet" href="/css/style.css">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔐</text></svg>">
+</head>
+<body>
+<header id="site-header"></header>
+<main class="layout">
+  <section class="content">
+    <h1><span class="num">5</span>OAuth 2.0: delegated authorization</h1>
+    <p class="lead">Let Login Lab see your photos stored at MockID <strong>without ever giving Login Lab your MockID password</strong>. OAuth is about <em>access</em>, not about logging in.</p>
+    <div id="flash" class="flash"></div>
+
+    <div class="card">
+      <h2>The four roles</h2>
+      <table>
+        <tr><th>Role</th><th>In this lab</th><th>Real-world example</th></tr>
+        <tr><td>Resource owner</td><td>You (alice at MockID)</td><td>You</td></tr>
+        <tr><td>Client</td><td>Login Lab's server</td><td>A photo-printing website</td></tr>
+        <tr><td>Authorization server</td><td>MockID <code>/authorize</code>, <code>/token</code></td><td>Google accounts</td></tr>
+        <tr><td>Resource server</td><td>MockID <code>/api/photos</code></td><td>Google Photos API</td></tr>
+      </table>
+    </div>
+
+    <div class="card">
+      <h2>Authorization Code flow (confidential client)</h2>
+<pre class="diagram">
+ Browser              Login Lab server                        MockID
+   │ click Connect ──────▶│ state = random; remember it          │
+   │◀── 302 Location: MockID/authorize?response_type=code        │
+   │       &amp;client_id=login-lab&amp;redirect_uri=.../oauth/callback   │
+   │       &amp;scope=photos.read&amp;state=...                          │
+   │─────────────────────────────────────────────────────────────▶│ login page (MockID's!)
+   │                      │                                      │ consent: "View your photos?"
+   │◀── 302 Location: localhost:3000/oauth/callback?code=XYZ&amp;state=...
+   │─────────────────────▶│ state matches? ✔                     │
+   │                      │ POST /token  code=XYZ                 │
+   │                      │   + client_id:client_secret ─────────▶│ (back channel: browser never
+   │                      │◀──────────── { access_token, scope }  │  sees secret or token)
+   │                      │ GET /api/photos  Bearer access_token ─▶│
+   │                      │◀──────────────────────────── photos   │
+</pre>
+    </div>
+
+    <div class="card">
+      <h2>Step 0: be logged in to Login Lab</h2>
+      <p>OAuth assumes you already have an account <em>here</em>; it connects a <em>second</em> service to it.</p>
+      <div id="lab-login">
+        <form id="login-form" class="inline">
+          <label>Username <input name="username" value="alice" required></label>
+          <label>Password <input name="password" type="password" value="password123" required></label>
+          <button>Log in to Login Lab</button>
+        </form>
+      </div>
+      <div class="output" id="session-out"></div>
+    </div>
+
+    <div class="card">
+      <h2>Step 1-3: connect MockID and use the token</h2>
+      <div class="actions">
+        <a class="button" href="/oauth/start" id="connect">Connect MockID photos</a>
+        <button id="status" class="secondary">GET /api/oauth/status</button>
+        <button id="photos" class="secondary">GET /api/oauth/photos</button>
+        <button id="disconnect" class="danger">Disconnect</button>
+      </div>
+      <div class="output" id="out"></div>
+    </div>
+
+    <div class="card">
+      <h2>Experiments</h2>
+      <ul class="steps">
+        <li>Click Connect and watch the address bar: you sign in on <code>127.0.0.1:4000</code>, not here.</li>
+        <li>Click <strong>Deny</strong> on the consent screen: you come back with <code>error=access_denied</code>.</li>
+        <li>Check the status: <code>receivedIdToken: false</code>. The app got <em>access</em> but no proof of <em>who</em> you are. Next page: OIDC adds that.</li>
+        <li>Connect again: no consent screen this time, MockID remembers what you approved (see <a href="http://127.0.0.1:4000/">MockID account</a>).</li>
+      </ul>
+      <p class="files">Code: src/lab/methods/oauth.js · src/shared/oidc-client.js · src/idp/authorize.js · src/idp/token.js · src/idp/resources.js</p>
+    </div>
+  </section>
+  <aside id="http-log-panel"></aside>
+</main>
+<script type="module" src="/js/pages/oauth.js"></script>
+</body>
+</html>

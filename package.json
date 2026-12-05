@@ -1,0 +1,21 @@
+{
+  "name": "login-lab",
+  "version": "1.0.0",
+  "description": "Hands-on lab for learning how logins work: passwords, sessions, JWT, refresh tokens, OAuth 2.0, OIDC, PKCE, SSO and passkeys.",
+  "main": "src/start.js",
+  "scripts": {
+    "start": "node src/start.js",
+    "dev": "node --watch src/start.js",
+    "test": "node --test \"test/**/*.test.js\""
+  },
+  "license": "ISC",
+  "type": "module",
+  "dependencies": {
+    "@simplewebauthn/server": "^14.1.0",
+    "cookie-parser": "^1.4.7",
+    "express": "^5.3.0"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

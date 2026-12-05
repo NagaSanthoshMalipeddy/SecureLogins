@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Login Lab · learn how logins work</title>
+  <link rel="stylesheet" href="/css/style.css">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔐</text></svg>">
+</head>
+<body>
+<header id="site-header"></header>
+<main class="layout" style="grid-template-columns: 1fr;">
+  <section class="content">
+    <h1>Login Lab</h1>
+    <p class="lead">Nine ways to log in, each implemented for real, each with its own page. Click through them in
+      order: every method builds on the previous ones.</p>
+
+    <div class="card">
+      <h2>Two questions every login system answers</h2>
+      <div class="grid-2">
+        <div><strong>Authentication (AuthN)</strong>: <em>who are you?</em><br>
+          Passwords, passkeys, OIDC ID tokens.</div>
+        <div><strong>Authorization (AuthZ)</strong>: <em>what are you allowed to do?</em><br>
+          OAuth 2.0 access tokens and scopes.</div>
+      </div>
+      <p style="margin-bottom:0">And a third, because HTTP forgets everything between requests:
+        <strong>how do we remember you?</strong> Sessions (cookies) or tokens (JWTs).</p>
+    </div>
+
+    <h2>The methods</h2>
+    <div class="method-grid">
+      <a class="method-card" href="/password.html"><h3>1. Password-based</h3><p>Check a secret you know against a salted hash. The foundation, and why it isn't enough on its own.</p></a>
+      <a class="method-card" href="/session.html"><h3>2. Session-based</h3><p>Server remembers you; the browser holds a random ID in an HttpOnly cookie.</p></a>
+      <a class="method-card" href="/jwt.html"><h3>3. JWT</h3><p>A signed token that carries your identity. No server lookup, but hard to revoke.</p></a>
+      <a class="method-card" href="/tokens.html"><h3>4. Access + Refresh token</h3><p>Short-lived access token plus a revocable, rotating refresh token.</p></a>
+      <a class="method-card" href="/oauth.html"><h3>5. OAuth 2.0</h3><p>Let an app access your data elsewhere without giving it your password. Authorization, not login.</p></a>
+      <a class="method-card" href="/oidc.html"><h3>6. OpenID Connect</h3><p>OAuth + an ID token = "Sign in with …". Verify who the user is.</p></a>
+      <a class="method-card" href="/pkce.html"><h3>7. Authorization Code + PKCE</h3><p>The secure flow for browser and mobile apps that can't keep a secret. Runs entirely in your browser.</p></a>
+      <a class="method-card" href="/sso.html"><h3>8. Single Sign-On</h3><p>Log in once at the identity provider, get into every app. Try it with App B.</p></a>
+      <a class="method-card" href="/passkeys.html"><h3>9. Passkeys (WebAuthn)</h3><p>Passwordless, phishing-resistant login with public-key cryptography.</p></a>
+    </div>
+
+    <div class="card" style="margin-top:18px">
+      <h2>What's running</h2>
+      <table>
+        <tr><th>Server</th><th>URL</th><th>Role</th></tr>
+        <tr><td>Login Lab</td><td><a href="http://localhost:3000">localhost:3000</a></td><td>This app. Has its own users (alice / password123) and implements methods 1-9.</td></tr>
+        <tr><td>MockID</td><td><a href="http://127.0.0.1:4000">127.0.0.1:4000</a></td><td>An identity provider, like Google or Microsoft Entra ID. Separate users (alice or bob / password123). Used by 5-8.</td></tr>
+        <tr><td>App B</td><td><a href="http://localhost:3001">localhost:3001</a></td><td>A second app that also trusts MockID. Used for SSO (8).</td></tr>
+      </table>
+      <p class="files">Tip: keep DevTools open (Network + Application → Cookies) alongside the HTTP log panel on each page.</p>
+    </div>
+
+    <div class="card">
+      <h2>Cheat sheet</h2>
+      <table>
+        <tr><th>Method</th><th>Proves identity with</th><th>Remembers you with</th><th>Logout / revoke</th><th>Typical use</th></tr>
+        <tr><td>Password</td><td>Secret you know</td><td>(nothing by itself)</td><td>n/a</td><td>First factor almost everywhere</td></tr>
+        <tr><td>Session</td><td>Usually a password</td><td>Cookie → server-side record</td><td>Instant: delete record</td><td>Classic server-rendered web apps</td></tr>
+        <tr><td>JWT</td><td>Usually a password</td><td>Signed token sent as Bearer</td><td>Hard: valid until exp</td><td>APIs, microservices</td></tr>
+        <tr><td>Access + Refresh</td><td>Usually a password</td><td>Short JWT + long refresh token</td><td>Revoke refresh token</td><td>SPAs, mobile apps, APIs</td></tr>
+        <tr><td>OAuth 2.0</td><td>n/a (authorization)</td><td>Access token at the client</td><td>Revoke grant at provider</td><td>"Allow app X to read your Y"</td></tr>
+        <tr><td>OIDC</td><td>ID token from an IdP</td><td>App's own session afterwards</td><td>Local + RP-initiated logout</td><td>"Sign in with Google/Microsoft"</td></tr>
+        <tr><td>Code + PKCE</td><td>Same as OAuth/OIDC</td><td>Tokens in the client</td><td>Same as OAuth/OIDC</td><td>Every OAuth client today, required for SPAs/mobile</td></tr>
+        <tr><td>SSO</td><td>One login at the IdP</td><td>IdP session cookie + per-app sessions</td><td>Needs coordinated logout</td><td>Workplaces, Google/Microsoft accounts</td></tr>
+        <tr><td>Passkeys</td><td>Private key on your device</td><td>Session afterwards</td><td>Delete passkey / session</td><td>Modern passwordless login</td></tr>
+      </table>
+    </div>
+  </section>
+</main>
+<script type="module" src="/js/common.js"></script>
+</body>
+</html>

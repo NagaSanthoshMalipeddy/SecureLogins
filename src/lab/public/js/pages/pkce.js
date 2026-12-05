@@ -2,14 +2,20 @@
  * A complete OAuth 2.0 / OIDC *public client* in the browser:
  * Authorization Code + PKCE, with no client secret and no help from a backend.
  */
-import { $, api, show, flash, logNote, renderJwt, decodeJwt, base64UrlToBytes, bytesToBase64Url } from '../common.js';
+import { $, api, show, flash, logNote, renderJwt, decodeJwt, base64UrlToBytes, bytesToBase64Url, STATIC_MODE } from '../common.js';
 
 const STORAGE_KEY = 'pkce_transaction';
 const redirectUri = `${location.origin}/pkce.html`;
 
-const config = (await api('/api/config')).data;
+// In the static guide there is no server, so use the values the local setup would return.
+const STATIC_CONFIG = { idpIssuer: 'http://127.0.0.1:4000', spaClientId: 'login-lab-spa' };
+const STATIC_DISCOVERY = { authorization_endpoint: `${STATIC_CONFIG.idpIssuer}/authorize` };
+
+const config = STATIC_MODE ? STATIC_CONFIG : (await api('/api/config')).data;
 // Discovery: learn MockID's endpoints from its well-known document.
-const discovery = (await api(`${config.idpIssuer}/.well-known/openid-configuration`)).data;
+const discovery = STATIC_MODE
+  ? STATIC_DISCOVERY
+  : (await api(`${config.idpIssuer}/.well-known/openid-configuration`)).data;
 $('#client-id').textContent = config.spaClientId;
 
 let transaction = null; // { codeVerifier, codeChallenge, state, nonce }
@@ -60,6 +66,9 @@ $('#generate').addEventListener('click', async () => {
 // Step 2: leave the page. sessionStorage survives the round trip (same tab).
 // ---------------------------------------------------------------------------
 $('#go').addEventListener('click', () => {
+  if (STATIC_MODE) {
+    return flash('MockID only runs locally. Clone the repo and run npm start to complete the flow.', 'error');
+  }
   sessionStorage.setItem(STORAGE_KEY, JSON.stringify(transaction));
   logNote('Redirecting to MockID /authorize');
   location.assign(transaction.authorizeUrl);
@@ -73,7 +82,7 @@ if (query.has('code') || query.has('error')) {
   transaction = JSON.parse(sessionStorage.getItem(STORAGE_KEY) ?? 'null');
   sessionStorage.removeItem(STORAGE_KEY);
   // Remove the code from the address bar/history so it can't leak or be reused.
-  history.replaceState(null, '', '/pkce.html');
+  history.replaceState(null, '', 'pkce.html');
 
   if (query.has('error')) {
     flash(`${query.get('error')}: ${query.get('error_description') ?? ''}`, 'error');

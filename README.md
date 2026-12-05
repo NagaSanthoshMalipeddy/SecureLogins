@@ -15,9 +15,15 @@ A hands-on project for learning **how logins actually work**. Nine authenticatio
 | 8 | SSO | The identity provider's session, `prompt=login`, `auth_time`, why single *logout* is hard |
 | 9 | Passkeys (WebAuthn) | Public-key login, challenges, RP ID binding, phishing resistance, discoverable credentials |
 
+**Read the guide online:** https://nagasanthoshmalipeddy.github.io/SecureLogins/ (a static copy of the pages, built
+by `npm run build:static` and deployed by `.github/workflows/pages.yml`). GitHub Pages can't run the Node.js servers,
+so the buttons there only work when you run the lab locally.
+
 ## Quick start
 
 ```bash
+git clone https://github.com/NagaSanthoshMalipeddy/SecureLogins.git
+cd SecureLogins
 npm install
 npm start          # or: npm run dev  (restarts on file changes)
 ```

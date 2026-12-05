@@ -6,7 +6,8 @@
   "scripts": {
     "start": "node src/start.js",
     "dev": "node --watch src/start.js",
-    "test": "node --test \"test/**/*.test.js\""
+    "test": "node --test \"test/**/*.test.js\"",
+    "build:static": "node scripts/build-static.js"
   },
   "license": "ISC",
   "type": "module",

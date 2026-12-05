@@ -7,16 +7,26 @@
  */
 
 export const METHODS = [
-  { n: 1, href: '/password.html', title: 'Password' },
-  { n: 2, href: '/session.html', title: 'Session' },
-  { n: 3, href: '/jwt.html', title: 'JWT' },
-  { n: 4, href: '/tokens.html', title: 'Access + Refresh' },
-  { n: 5, href: '/oauth.html', title: 'OAuth 2.0' },
-  { n: 6, href: '/oidc.html', title: 'OIDC' },
-  { n: 7, href: '/pkce.html', title: 'Code + PKCE' },
-  { n: 8, href: '/sso.html', title: 'SSO' },
-  { n: 9, href: '/passkeys.html', title: 'Passkeys' },
+  { n: 1, href: 'password.html', title: 'Password' },
+  { n: 2, href: 'session.html', title: 'Session' },
+  { n: 3, href: 'jwt.html', title: 'JWT' },
+  { n: 4, href: 'tokens.html', title: 'Access + Refresh' },
+  { n: 5, href: 'oauth.html', title: 'OAuth 2.0' },
+  { n: 6, href: 'oidc.html', title: 'OIDC' },
+  { n: 7, href: 'pkce.html', title: 'Code + PKCE' },
+  { n: 8, href: 'sso.html', title: 'SSO' },
+  { n: 9, href: 'passkeys.html', title: 'Passkeys' },
 ];
+
+export const REPO_URL = 'https://github.com/NagaSanthoshMalipeddy/SecureLogins';
+
+/**
+ * Static mode: the GitHub Pages build (scripts/build-static.js) marks every
+ * page with <html data-mode="static">. There is no server there, so requests
+ * are not sent; the pages still show all the explanations and diagrams.
+ */
+export const STATIC_MODE = document.documentElement.dataset.mode === 'static';
+const RUN_LOCALLY = `This needs the Login Lab servers. Run it locally: git clone ${REPO_URL}.git, then npm install && npm start`;
 
 export const $ = (selector, root = document) => root.querySelector(selector);
 
@@ -28,15 +38,50 @@ function renderHeader() {
   if (!header) return;
   header.className = 'site-header';
   const links = METHODS.map(
-    (m) => `<a href="${m.href}" class="${location.pathname === m.href ? 'active' : ''}">${m.n}. ${m.title}</a>`
+    (m) => `<a href="${m.href}" class="${location.pathname.endsWith(`/${m.href}`) ? 'active' : ''}">${m.n}. ${m.title}</a>`
   ).join('');
-  header.innerHTML = `<a class="brand" href="/">🔐 Login Lab</a><nav>${links}</nav><span class="session-badge" id="session-badge">…</span>`;
+  header.innerHTML = `<a class="brand" href="./">🔐 Login Lab</a><nav>${links}</nav><span class="session-badge" id="session-badge">…</span>`;
+}
+
+function renderStaticBanner() {
+  const content = $('.content');
+  if (!content) return;
+  const banner = document.createElement('div');
+  banner.className = 'card note static-banner';
+  banner.innerHTML = `<strong>📖 You're viewing the static guide.</strong> All explanations, diagrams and experiments are
+    here, but the buttons need the three small Node.js servers (Login Lab, MockID identity provider, App B), which
+    GitHub Pages can't run. To try everything for real:
+    <pre class="diagram" style="margin-top:8px">git clone ${REPO_URL}.git\ncd SecureLogins\nnpm install\nnpm start        # then open http://localhost:3000</pre>
+    <a href="${REPO_URL}">Source code on GitHub</a> ·
+    <a href="${REPO_URL}/blob/main/docs/flows.md">Sequence diagrams for every flow</a>`;
+  content.querySelector('h1')?.after(banner);
+}
+
+/** In static mode, links to server routes (/oidc/start, MockID, App B) would just 404. */
+function interceptServerLinks() {
+  document.addEventListener('click', (event) => {
+    const link = event.target.closest('a[href]');
+    if (!link) return;
+    const href = link.getAttribute('href');
+    const url = new URL(link.href);
+    const isServerRoute = /^\/(oauth|oidc)\//.test(href);
+    const isLocalServer = url.origin !== location.origin && ['localhost', '127.0.0.1'].includes(url.hostname);
+    if (!isServerRoute && !isLocalServer) return;
+    event.preventDefault();
+    logNote(`${href}: ${RUN_LOCALLY}`);
+    if ($('#flash')) flash(RUN_LOCALLY, 'error');
+    else alert(RUN_LOCALLY);
+  });
 }
 
 /** Ask the server "who am I?" and show it in the header. Not logged to the HTTP panel. */
 export async function refreshSessionBadge() {
   const badge = $('#session-badge');
   if (!badge) return null;
+  if (STATIC_MODE) {
+    badge.textContent = 'Static guide · no server';
+    return null;
+  }
   const res = await fetch('/api/session/whoami');
   const me = res.ok ? await res.json() : { user: null };
   if (!me.user) {
@@ -94,6 +139,11 @@ export function logNote(text) {
  *   body: object (sent as JSON) or URLSearchParams (sent as a form)
  */
 export async function api(url, { method = 'GET', body, headers = {} } = {}) {
+  if (STATIC_MODE) {
+    logNote(`${method} ${url} not sent (static guide)`);
+    return { ok: false, status: 0, data: { staticGuide: true, message: RUN_LOCALLY }, headers: new Headers() };
+  }
+
   const init = { method, headers: { ...headers } };
   // Only send cookies to our own server. Calls to MockID (PKCE demo) carry
   // tokens explicitly instead.
@@ -209,3 +259,7 @@ export function renderJwt(selector, token) {
 renderHeader();
 renderLogPanel();
 refreshSessionBadge();
+if (STATIC_MODE) {
+  renderStaticBanner();
+  interceptServerLinks();
+}

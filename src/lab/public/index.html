@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Login Lab · learn how logins work</title>
-  <link rel="stylesheet" href="/css/style.css">
+  <link rel="stylesheet" href="css/style.css">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔐</text></svg>">
 </head>
 <body>
@@ -29,15 +29,15 @@
 
     <h2>The methods</h2>
     <div class="method-grid">
-      <a class="method-card" href="/password.html"><h3>1. Password-based</h3><p>Check a secret you know against a salted hash. The foundation, and why it isn't enough on its own.</p></a>
-      <a class="method-card" href="/session.html"><h3>2. Session-based</h3><p>Server remembers you; the browser holds a random ID in an HttpOnly cookie.</p></a>
-      <a class="method-card" href="/jwt.html"><h3>3. JWT</h3><p>A signed token that carries your identity. No server lookup, but hard to revoke.</p></a>
-      <a class="method-card" href="/tokens.html"><h3>4. Access + Refresh token</h3><p>Short-lived access token plus a revocable, rotating refresh token.</p></a>
-      <a class="method-card" href="/oauth.html"><h3>5. OAuth 2.0</h3><p>Let an app access your data elsewhere without giving it your password. Authorization, not login.</p></a>
-      <a class="method-card" href="/oidc.html"><h3>6. OpenID Connect</h3><p>OAuth + an ID token = "Sign in with …". Verify who the user is.</p></a>
-      <a class="method-card" href="/pkce.html"><h3>7. Authorization Code + PKCE</h3><p>The secure flow for browser and mobile apps that can't keep a secret. Runs entirely in your browser.</p></a>
-      <a class="method-card" href="/sso.html"><h3>8. Single Sign-On</h3><p>Log in once at the identity provider, get into every app. Try it with App B.</p></a>
-      <a class="method-card" href="/passkeys.html"><h3>9. Passkeys (WebAuthn)</h3><p>Passwordless, phishing-resistant login with public-key cryptography.</p></a>
+      <a class="method-card" href="password.html"><h3>1. Password-based</h3><p>Check a secret you know against a salted hash. The foundation, and why it isn't enough on its own.</p></a>
+      <a class="method-card" href="session.html"><h3>2. Session-based</h3><p>Server remembers you; the browser holds a random ID in an HttpOnly cookie.</p></a>
+      <a class="method-card" href="jwt.html"><h3>3. JWT</h3><p>A signed token that carries your identity. No server lookup, but hard to revoke.</p></a>
+      <a class="method-card" href="tokens.html"><h3>4. Access + Refresh token</h3><p>Short-lived access token plus a revocable, rotating refresh token.</p></a>
+      <a class="method-card" href="oauth.html"><h3>5. OAuth 2.0</h3><p>Let an app access your data elsewhere without giving it your password. Authorization, not login.</p></a>
+      <a class="method-card" href="oidc.html"><h3>6. OpenID Connect</h3><p>OAuth + an ID token = "Sign in with …". Verify who the user is.</p></a>
+      <a class="method-card" href="pkce.html"><h3>7. Authorization Code + PKCE</h3><p>The secure flow for browser and mobile apps that can't keep a secret. Runs entirely in your browser.</p></a>
+      <a class="method-card" href="sso.html"><h3>8. Single Sign-On</h3><p>Log in once at the identity provider, get into every app. Try it with App B.</p></a>
+      <a class="method-card" href="passkeys.html"><h3>9. Passkeys (WebAuthn)</h3><p>Passwordless, phishing-resistant login with public-key cryptography.</p></a>
     </div>
 
     <div class="card" style="margin-top:18px">
@@ -68,6 +68,6 @@
     </div>
   </section>
 </main>
-<script type="module" src="/js/common.js"></script>
+<script type="module" src="js/common.js"></script>
 </body>
 </html>
